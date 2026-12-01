@@ -1,0 +1,16 @@
+groups:
+  - name: flask-api-red
+    rules:
+      - alert: FlaskApiHighP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (rate(flask_http_request_duration_seconds_bucket{job="flask-api"}[30s]))
+          ) > 0.25
+          and on (job)
+          sum by (job) (rate(flask_http_request_total{job="flask-api"}[30s])) >= 0.5
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: Flask API p95 latency exceeds 250 ms
+          description: The 30-second p95 is above 250 ms at 0.5 requests per second or more.
