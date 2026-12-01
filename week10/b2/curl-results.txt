@@ -1,0 +1,6 @@
+PASS Secrets: startup requires JWT_SECRET from the environment
+PASS Talisman: HTTP -> HTTPS (302), HSTS, CSP, nosniff and no-store
+PASS Input validation: invalid content and visibility -> 400
+PASS JWT and CRUD: missing/invalid -> 401, non-owner -> 403, owner CRUD -> 201/200/204
+PASS Refresh: rotation -> 200, old token reuse revokes the family -> 401
+PASS Flask-Limiter: the 11th create -> 429 with Retry-After; another user -> 201
