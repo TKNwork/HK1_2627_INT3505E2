@@ -1,0 +1,45 @@
+name: Flask API CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IMAGE: flask-api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies and run tests
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest -v
+
+      - name: Build image tagged with the Git SHA
+        run: docker build --tag "$IMAGE" .
+
+      - name: Smoke test the image
+        run: |
+          docker run --detach --name flask-api --publish 127.0.0.1:8000:8000 "$IMAGE"
+          curl --fail --silent --show-error --max-time 5 \
+            --retry 10 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:8000/healthz
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs flask-api || true
+
+      - name: Remove smoke test container
+        if: always()
+        run: docker rm --force flask-api 2>/dev/null || true
